@@ -4,10 +4,10 @@ import { createApp } from '../src/app.js'
 
 const api = request(createApp())
 
-test('GET /tools lists list_students with a schema', async () => {
+test('GET /tools lists each tool with an object schema', async () => {
   const { body } = await api.get('/tools').expect(200)
-  expect(body.map((t: { name: string }) => t.name)).toEqual(['list_students'])
-  expect(body[0].parameters.type).toBe('object')
+  expect(body.map((t: { name: string }) => t.name)).toEqual(['list_students', 'get_roadmap', 'get_progress'])
+  for (const tool of body) expect(tool.parameters.type).toBe('object')
 })
 
 test('unknown routes return the error envelope, not HTML', async () => {
