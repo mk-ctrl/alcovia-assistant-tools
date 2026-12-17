@@ -1,7 +1,13 @@
+import { DateTime } from 'luxon'
 import { z } from 'zod'
 import students from '../data/students.json' with { type: 'json' }
 import parents from '../data/parents.json' with { type: 'json' }
 import coaches from '../data/coaches.json' with { type: 'json' }
+import meta from '../data/meta.json' with { type: 'json' }
+
+// The brief fixes "now" in meta.json; the system clock is never read.
+export const zone = meta.timezone
+export const now = DateTime.fromISO(meta.now, { zone })
 
 export const envelope = z.strictObject({
   caller_id: z.string().min(1).max(64),

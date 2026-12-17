@@ -2,6 +2,7 @@ import { z } from 'zod'
 import roadmaps from '../data/roadmaps.json' with { type: 'json' }
 import { authorize, envelope, invalid, normalize, parse, profile, Refusal, type Access } from './domain.js'
 import { progress } from './progress.js'
+import { listSessions } from './sessions.js'
 
 const text = (max: number) => z.string().trim().min(1).max(max)
 const student_id = text(64).describe('Exact student_id returned by list_students. Never guess from a name.')
@@ -53,6 +54,14 @@ const tools = {
       if (from && to && from > to) invalid('from must be on or before to.')
       const entries = progress.filter(e => e.student_id === student_id && (!from || e.date >= from) && (!to || e.date <= to))
       return { entries }
+    }
+  ),
+  list_sessions: tool(
+    'List sessions earliest first. Use upcoming for the next booking, past for history, or omit status for all records including cancellations. Past times alone do not prove attendance. Never infer missing notes.',
+    z.strictObject({ student_id, status: z.enum(['upcoming', 'past']).optional() }),
+    (access, { student_id, status }) => {
+      access.student(student_id)
+      return { sessions: listSessions(student_id, status) }
     }
   )
 }

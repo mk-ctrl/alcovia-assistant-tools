@@ -6,7 +6,7 @@ const api = request(createApp())
 
 test('GET /tools lists each tool with an object schema', async () => {
   const { body } = await api.get('/tools').expect(200)
-  expect(body.map((t: { name: string }) => t.name)).toEqual(['list_students', 'get_roadmap', 'get_progress'])
+  expect(body.map((t: { name: string }) => t.name)).toEqual(['list_students', 'get_roadmap', 'get_progress', 'list_sessions'])
   for (const tool of body) expect(tool.parameters.type).toBe('object')
 })
 
