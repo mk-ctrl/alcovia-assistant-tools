@@ -1,0 +1,69 @@
+import { z } from 'zod'
+import students from '../data/students.json' with { type: 'json' }
+import parents from '../data/parents.json' with { type: 'json' }
+import coaches from '../data/coaches.json' with { type: 'json' }
+
+export const envelope = z.strictObject({
+  caller_id: z.string().min(1).max(64),
+  role: z.enum(['teen', 'parent', 'coach']),
+  args: z.record(z.string(), z.unknown())
+})
+export type Caller = Omit<z.infer<typeof envelope>, 'args'>
+export type Student = typeof students[number]
+type ErrorCode = 'invalid_request' | 'needs_clarification' | 'forbidden' | 'not_found'
+
+export class Refusal extends Error {
+  constructor(readonly code: ErrorCode, message: string) {
+    super(message)
+  }
+}
+
+export function deny(): never {
+  throw new Refusal('forbidden', 'Access denied. Use list_students to see permitted students.')
+}
+
+export function invalid(message: string): never {
+  throw new Refusal('invalid_request', message)
+}
+
+export function parse<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
+  const result = schema.safeParse(input)
+  if (!result.success) {
+    const field = result.error.issues[0].path.join('.') || 'request'
+    invalid('Check ' + field + ' against the schema in GET /tools.')
+  }
+  return result.data
+}
+
+// The app supplies the caller. Arguments can narrow this set but never expand it.
+// A parent or coach link counts only when both records agree.
+export function authorize(caller: Caller) {
+  const { role, caller_id: id } = caller
+  let visible: Student[]
+  if (role === 'teen') {
+    visible = students.filter(s => s.student_id === id)
+    if (!visible.length) deny()
+  } else if (role === 'parent') {
+    const parent = parents.find(p => p.parent_id === id) ?? deny()
+    visible = students.filter(s => parent.student_ids.includes(s.student_id) && s.parent_ids.includes(id))
+  } else {
+    const coach = coaches.find(c => c.coach_id === id) ?? deny()
+    visible = students.filter(s => coach.student_ids.includes(s.student_id) && s.coach_id === id)
+  }
+  return {
+    caller, visible,
+    student(studentId: string) {
+      return visible.find(s => s.student_id === studentId) ?? deny()
+    }
+  }
+}
+export type Access = ReturnType<typeof authorize>
+
+export function normalize(value: string) {
+  return value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+// Phone numbers and join dates never leave the service.
+export function profile({ student_id, name, grade, coach_id, status }: Student) {
+  return { student_id, name: name.trim(), grade, coach_id, status }
+}
