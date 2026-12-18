@@ -12,6 +12,14 @@ npm install && npm start
 
 The service listens on `http://localhost:3000` (set `PORT` to change it). `npm run verify` runs the type check and the tests.
 
+**Live:** https://alcovia-assistant-tools-nnzy.onrender.com, the same code on Render's free tier. The first request after a quiet spell can take up to a minute, and a restart empties the action log. Open `/tools` for the schemas, or try:
+
+```sh
+curl -X POST https://alcovia-assistant-tools-nnzy.onrender.com/tools/list_sessions \
+  -H "Content-Type: application/json" \
+  -d '{"caller_id":"P003","role":"parent","args":{"student_id":"ST003","status":"upcoming"}}'
+```
+
 ## What I found in the data
 
 | Data | What it holds | What the service does |
