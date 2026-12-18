@@ -54,6 +54,15 @@ test.each([
   expect(body.error.code).toBe('invalid_request')
 })
 
+test.each([
+  ['get_roadmap', {}], ['list_sessions', {}], ['get_progress', {}],
+  ['log_feedback', { text: 'feedback' }], ['escalate_to_coach', { reason: 'help', summary: 'question' }]
+] as const)('%s: an ID no record has is not_found, another family’s ID is forbidden', async (tool, extra) => {
+  expect((await t.call(tool, 'P001', { student_id: 'ST999', ...extra })).error.code).toBe('not_found')
+  expect((await t.call(tool, 'P001', { student_id: 'ST003', ...extra })).error.code).toBe('forbidden')
+  expect(t.history()).toEqual([])
+})
+
 test.each(['unknown', 'constructor', 'toString'])('unknown tool %s is not_found', async name => {
   const { body } = await t.post(name, { caller_id: 'P001', role: 'parent', args: {} })
   expect(body.error.code).toBe('not_found')

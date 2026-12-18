@@ -87,6 +87,8 @@ test.each([['P007', 'S005'], ['C01', 'S005'], ['ST001', 'S002']])('%s cannot mov
   expect(t.history()).toEqual([])
 })
 
-test('an unknown session looks the same as someone else’s', async () => {
-  expect(await move('2026-12-29T10:00:00Z', 'S999', 'ST001')).toEqual(await move('2026-12-29T10:00:00Z', 'S005', 'ST001'))
+test('a session ID that exists nowhere is not_found; someone else’s is forbidden', async () => {
+  expect((await move('2026-12-29T10:00:00Z', 'S999', 'ST001')).error.code).toBe('not_found')
+  expect((await move('2026-12-29T10:00:00Z', 'S005', 'ST001')).error.code).toBe('forbidden')
+  expect(t.history()).toEqual([])
 })

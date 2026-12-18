@@ -32,6 +32,10 @@ export function invalid(message: string): never {
   throw new Refusal('invalid_request', message)
 }
 
+export function missing(message: string): never {
+  throw new Refusal('not_found', message)
+}
+
 export function parse<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
   const result = schema.safeParse(input)
   if (!result.success) {
@@ -43,6 +47,8 @@ export function parse<T extends z.ZodType>(schema: T, input: unknown): z.output<
 
 // The app supplies the caller. Arguments can narrow this set but never expand it.
 // A parent or coach link counts only when both records agree.
+// An ID no record has is not_found; a real student outside this set is forbidden.
+// IDs run in sequence (ST001-ST015), so telling these apart reveals nothing guessable.
 export function authorize(caller: Caller) {
   const { role, caller_id: id } = caller
   let visible: Student[]
@@ -59,7 +65,10 @@ export function authorize(caller: Caller) {
   return {
     caller, visible,
     student(studentId: string) {
-      return visible.find(s => s.student_id === studentId) ?? deny()
+      const student = visible.find(s => s.student_id === studentId)
+      if (student) return student
+      if (!students.some(s => s.student_id === studentId)) missing('No student has this ID. Use list_students for exact IDs.')
+      return deny()
     }
   }
 }

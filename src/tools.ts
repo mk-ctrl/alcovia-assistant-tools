@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import roadmaps from '../data/roadmaps.json' with { type: 'json' }
 import meta from '../data/meta.json' with { type: 'json' }
-import { authorize, envelope, invalid, normalize, parse, profile, Refusal,
+import { authorize, envelope, invalid, missing, normalize, parse, profile, Refusal,
   type Access, type Event, type Operation, type Outcome } from './domain.js'
 import { progress } from './progress.js'
 import { listSessions, reschedule } from './sessions.js'
@@ -49,7 +49,7 @@ const tools = {
     (access, { student_id }) => {
       access.student(student_id)
       const plan = roadmaps.find(p => p.student_id === student_id)
-      if (!plan) throw new Refusal('not_found', 'No roadmap is recorded for this student.')
+      if (!plan) missing('No roadmap is recorded for this student.')
       // A progress entry newer than the roadmap can contradict a milestone marked done.
       const later = progress.filter(entry => entry.student_id === student_id && entry.date > plan.updated_at)
       for (const goal of plan.goals) {
@@ -120,11 +120,11 @@ const tools = {
 }
 
 export const catalog = Object.entries(tools).map(([name, { description, parameters }]) => ({
-  name, description: description + ' On forbidden, stop and respect the caller’s access.', parameters
+  name, description: description + ' On forbidden, stop and respect the caller’s access. On not_found, the ID does not exist: ask the caller rather than guessing another.', parameters
 }))
 
 export function prepare(name: string, input: unknown) {
-  if (!Object.hasOwn(tools, name)) throw new Refusal('not_found', 'Unknown tool. See GET /tools.')
+  if (!Object.hasOwn(tools, name)) missing('Unknown tool. See GET /tools.')
   const { caller_id, role, args } = parse(envelope, input)
   return tools[name as keyof typeof tools].prepare(authorize({ caller_id, role }), args)
 }

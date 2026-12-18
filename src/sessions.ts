@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon'
 import records from '../data/sessions.json' with { type: 'json' }
-import { deny, invalid, now, zone, type Access, type Event } from './domain.js'
+import { invalid, missing, now, zone, type Access, type Event } from './domain.js'
 
 type Session = typeof records[number]
 // S057 appears twice; the last copy of each session_id wins.
@@ -50,7 +50,7 @@ export function listSessions(studentId: string, status: 'upcoming' | 'past' | un
 
 export function reschedule(access: Access, sessionId: string, requested: string, events: readonly Event[]) {
   const sessions = schedule(events)
-  const session = sessions.find(s => s.session_id === sessionId) ?? deny()
+  const session = sessions.find(s => s.session_id === sessionId) ?? missing('No session has this ID. Use list_sessions for exact IDs.')
   const student = access.student(session.student_id)
   if (student.status !== 'active') invalid('Only active students can move a session.')
   if (session.status !== 'scheduled' || instant(session) <= now.toMillis()) {
