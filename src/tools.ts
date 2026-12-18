@@ -4,7 +4,7 @@ import meta from '../data/meta.json' with { type: 'json' }
 import { authorize, envelope, invalid, normalize, parse, profile, Refusal,
   type Access, type Event, type Operation, type Outcome } from './domain.js'
 import { progress } from './progress.js'
-import { listSessions } from './sessions.js'
+import { listSessions, reschedule } from './sessions.js'
 import { searchFaqs } from './faqs.js'
 
 const text = (max: number) => z.string().trim().min(1).max(max)
@@ -77,15 +77,23 @@ const tools = {
   list_sessions: tool(
     'List sessions earliest first. Use upcoming for the next booking, past for history, or omit status for all records including cancellations. Past times alone do not prove attendance. Never infer missing notes.',
     z.strictObject({ student_id, status: z.enum(['upcoming', 'past']).optional() }),
-    (access, { student_id, status }) => {
+    (access, { student_id, status }, events) => {
       access.student(student_id)
-      return { sessions: listSessions(student_id, status) }
+      return { sessions: listSessions(student_id, status, events) }
     }
   ),
   search_faqs: tool(
     'Look up current programme rules or common questions for this audience. Ask one specific question. If results are empty, say the FAQ does not support an answer. This tool takes no action.',
     z.strictObject({ query: text(500).describe('A programme question or topic such as refund policy.') }),
     ({ caller }, { query }) => ({ results: searchFaqs(caller.role, query) })
+  ),
+  reschedule_session: tool(
+    'Move one confirmed future booking. First find the exact session with list_sessions and confirm the new time and time zone with the caller. On invalid_request, explain the scheduling rule that blocked it. Never try another slot without the caller’s consent.',
+    z.strictObject({
+      session_id: text(64).describe('Exact session_id from list_sessions.'),
+      new_datetime: z.iso.datetime({ offset: true }).describe('ISO 8601 with Z or a numeric UTC offset such as +05:30.')
+    }),
+    (access, { session_id, new_datetime }, events) => reschedule(access, session_id, new_datetime, events)
   ),
   escalate_to_coach: tool(
     'Create a task for the student’s assigned coach when a person needs human help. Confirm the issue with the caller first and include only relevant facts. A task_id confirms the task was recorded, not that the coach has seen or solved it.',

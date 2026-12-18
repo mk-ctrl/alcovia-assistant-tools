@@ -76,6 +76,7 @@ export function profile({ student_id, name, grade, coach_id, status }: Student) 
 
 // One line of actions_log.jsonl. Later calls rebuild state from these lines.
 export type Event = Caller & { timestamp: string, student_id: string } & (
+  | { tool: 'reschedule_session', session_id: string, old_datetime: string, new_datetime: string }
   | { tool: 'escalate_to_coach', task_id: string, coach_id: string, reason: string, summary: string }
   | { tool: 'log_feedback', feedback_id: string, text: string }
 )
