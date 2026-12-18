@@ -3,6 +3,7 @@ import roadmaps from '../data/roadmaps.json' with { type: 'json' }
 import { authorize, envelope, invalid, normalize, parse, profile, Refusal, type Access } from './domain.js'
 import { progress } from './progress.js'
 import { listSessions } from './sessions.js'
+import { searchFaqs } from './faqs.js'
 
 const text = (max: number) => z.string().trim().min(1).max(max)
 const student_id = text(64).describe('Exact student_id returned by list_students. Never guess from a name.')
@@ -63,6 +64,11 @@ const tools = {
       access.student(student_id)
       return { sessions: listSessions(student_id, status) }
     }
+  ),
+  search_faqs: tool(
+    'Look up current programme rules or common questions for this audience. Ask one specific question. If results are empty, say the FAQ does not support an answer. This tool takes no action.',
+    z.strictObject({ query: text(500).describe('A programme question or topic such as refund policy.') }),
+    ({ caller }, { query }) => ({ results: searchFaqs(caller.role, query) })
   )
 }
 
