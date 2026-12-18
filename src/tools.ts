@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import roadmaps from '../data/roadmaps.json' with { type: 'json' }
-import { authorize, envelope, invalid, normalize, parse, profile, Refusal, type Access } from './domain.js'
+import meta from '../data/meta.json' with { type: 'json' }
+import { authorize, envelope, invalid, normalize, parse, profile, Refusal,
+  type Access, type Event, type Operation, type Outcome } from './domain.js'
 import { progress } from './progress.js'
 import { listSessions } from './sessions.js'
 import { searchFaqs } from './faqs.js'
@@ -9,12 +11,27 @@ const text = (max: number) => z.string().trim().min(1).max(max)
 const student_id = text(64).describe('Exact student_id returned by list_students. Never guess from a name.')
 const date = z.iso.date().describe('Inclusive calendar date in YYYY-MM-DD format (Asia/Kolkata).')
 
-function tool<T extends z.ZodType>(description: string, schema: T, handle: (access: Access, args: z.output<T>) => object) {
+// Read tools return their data; action tools return { data, event } so the store can log the event.
+function tool<T extends z.ZodType>(
+  description: string, schema: T,
+  handle: (access: Access, args: z.output<T>, events: readonly Event[]) => object | Outcome
+) {
   return {
     description,
     parameters: z.toJSONSchema(schema, { target: 'draft-7' }),
-    run: (access: Access, input: unknown) => handle(access, parse(schema, input))
+    prepare(access: Access, input: unknown): Operation {
+      const args = parse(schema, input)
+      return events => {
+        const result = handle(access, args, events)
+        return 'event' in result ? result as Outcome : { data: result }
+      }
+    }
   }
+}
+
+// Sequential IDs like the brief's samples (T-0001), restarting after /reset.
+function nextId(prefix: string, tool: Event['tool'], events: readonly Event[]) {
+  return prefix + String(events.filter(e => e.tool === tool).length + 1).padStart(4, '0')
 }
 
 const tools = {
@@ -69,6 +86,28 @@ const tools = {
     'Look up current programme rules or common questions for this audience. Ask one specific question. If results are empty, say the FAQ does not support an answer. This tool takes no action.',
     z.strictObject({ query: text(500).describe('A programme question or topic such as refund policy.') }),
     ({ caller }, { query }) => ({ results: searchFaqs(caller.role, query) })
+  ),
+  escalate_to_coach: tool(
+    'Create a task for the student’s assigned coach when a person needs human help. Confirm the issue with the caller first and include only relevant facts. A task_id confirms the task was recorded, not that the coach has seen or solved it.',
+    z.strictObject({
+      student_id,
+      reason: text(100).describe('Short reason such as mentor_change.'),
+      summary: text(2000).describe('What happened and what the caller wants the coach to do.')
+    }),
+    (access, { student_id, reason, summary }, events) => {
+      const { coach_id } = access.student(student_id)
+      const task = { task_id: nextId('T-', 'escalate_to_coach', events), student_id, coach_id, reason }
+      return { data: { task }, event: { ...access.caller, ...task, tool: 'escalate_to_coach', timestamp: meta.now, summary } }
+    }
+  ),
+  log_feedback: tool(
+    'Record feedback or a complaint about a student’s programme, in the caller’s own words. A feedback_id confirms it was stored only. If the caller wants someone to follow up, also use escalate_to_coach.',
+    z.strictObject({ student_id, text: text(2000).describe('The feedback, without unrelated personal details.') }),
+    (access, { student_id, text }, events) => {
+      access.student(student_id)
+      const feedback = { feedback_id: nextId('FB-', 'log_feedback', events), student_id }
+      return { data: { feedback }, event: { ...access.caller, ...feedback, tool: 'log_feedback', timestamp: meta.now, text } }
+    }
   )
 }
 
@@ -76,8 +115,8 @@ export const catalog = Object.entries(tools).map(([name, { description, paramete
   name, description: description + ' On forbidden, stop and respect the caller’s access.', parameters
 }))
 
-export function runTool(name: string, input: unknown) {
+export function prepare(name: string, input: unknown) {
   if (!Object.hasOwn(tools, name)) throw new Refusal('not_found', 'Unknown tool. See GET /tools.')
   const { caller_id, role, args } = parse(envelope, input)
-  return tools[name as keyof typeof tools].run(authorize({ caller_id, role }), args)
+  return tools[name as keyof typeof tools].prepare(authorize({ caller_id, role }), args)
 }

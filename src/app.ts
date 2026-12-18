@@ -1,14 +1,19 @@
 import express, { type ErrorRequestHandler } from 'express'
 import { Refusal } from './domain.js'
-import { catalog, runTool } from './tools.js'
+import { catalog, prepare } from './tools.js'
+import type { Store } from './store.js'
 
-export function createApp() {
+export function createApp(store: Store) {
   const app = express()
   app.disable('x-powered-by')
   app.use(express.json({ limit: '16kb' }))
   app.get('/tools', (_req, res) => res.json(catalog))
   app.post('/tools/:name', (req, res) => {
-    res.json({ ok: true, data: runTool(req.params.name, req.body) })
+    res.json({ ok: true, data: store.run(prepare(req.params.name, req.body)) })
+  })
+  app.post('/reset', (_req, res) => {
+    store.reset()
+    res.json({ ok: true, data: {} })
   })
   app.use((_req, res) => {
     res.status(404).json({ ok: false, error: { code: 'not_found', message: 'Unknown route. See GET /tools.' } })

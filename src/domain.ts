@@ -73,3 +73,13 @@ export function normalize(value: string) {
 export function profile({ student_id, name, grade, coach_id, status }: Student) {
   return { student_id, name: name.trim(), grade, coach_id, status }
 }
+
+// One line of actions_log.jsonl. Later calls rebuild state from these lines.
+export type Event = Caller & { timestamp: string, student_id: string } & (
+  | { tool: 'escalate_to_coach', task_id: string, coach_id: string, reason: string, summary: string }
+  | { tool: 'log_feedback', feedback_id: string, text: string }
+)
+
+// A tool sees the log so far and may return one new event to append.
+export type Outcome = { data: object, event?: Event }
+export type Operation = (events: readonly Event[]) => Outcome
