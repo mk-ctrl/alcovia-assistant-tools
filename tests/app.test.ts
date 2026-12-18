@@ -18,3 +18,12 @@ test('malformed JSON returns invalid_request', async () => {
   const { body } = await t.api.post('/tools/list_students').set('Content-Type', 'application/json').send('{bad').expect(400)
   expect(body.error.code).toBe('invalid_request')
 })
+
+test('only tools that take an ID explain not_found for an ID', async () => {
+  const { body } = await t.api.get('/tools').expect(200)
+  for (const tool of body) {
+    const takesId = 'student_id' in tool.parameters.properties || 'session_id' in tool.parameters.properties
+    expect(tool.description.includes('guessing another ID'), tool.name).toBe(takesId)
+    expect(tool.description, tool.name).toContain('On forbidden')
+  }
+})

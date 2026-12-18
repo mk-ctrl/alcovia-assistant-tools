@@ -44,7 +44,7 @@ const tools = {
     }
   ),
   get_roadmap: tool(
-    'Read dated goals, milestone statuses and due dates. On not_found there is no plan to report. On needs_clarification, the records disagree. Ask the coach to verify progress.',
+    'Read dated goals, milestone statuses and due dates. A student with no plan yet gets not_found. On needs_clarification, the records disagree. Ask the coach to verify progress.',
     z.strictObject({ student_id }),
     (access, { student_id }) => {
       access.student(student_id)
@@ -119,8 +119,14 @@ const tools = {
   )
 }
 
+// Only tools that take an ID can answer not_found for one.
+const takesId = (parameters: { properties?: object }) =>
+  ['student_id', 'session_id'].some(key => Object.hasOwn(parameters.properties ?? {}, key))
+
 export const catalog = Object.entries(tools).map(([name, { description, parameters }]) => ({
-  name, description: description + ' On forbidden, stop and respect the caller’s access. On not_found, the ID does not exist: ask the caller rather than guessing another.', parameters
+  name, parameters,
+  description: description + ' On forbidden, stop and respect the caller’s access.' +
+    (takesId(parameters) ? ' On not_found, the message says what does not exist; ask the caller instead of guessing another ID.' : '')
 }))
 
 export function prepare(name: string, input: unknown) {
