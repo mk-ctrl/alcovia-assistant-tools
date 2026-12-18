@@ -30,6 +30,37 @@ test.each([
   expect((await search(query))[0].faq_id).toBe(id)
 })
 
+test.each([
+  ['can I get my money back', 'F018'], ['if we leave after a week do we get refunded', 'F018'],
+  ['where do I get the app', 'F008'], ['how do I install alcovia on my phone', 'F008'],
+  ['what exactly is alcovia', 'F001'], ['how long do the one on one calls last', 'F004'],
+  ['I was a no-show yesterday, does that count', 'F005'], ['where do I chat with my coach in the app', 'F006'],
+  ['will I get updates on how my kid is doing', 'F007'], ['which weekends should I keep free for workshops', 'F009'],
+  ['is it possible to swap mentors', 'F010'], ['we’re travelling for a month, can we put things on hold', 'F011'],
+  ['what goes into the personal plan', 'F012'], ['how do you measure my child’s improvement', 'F013'],
+  ['do you take credit cards', 'F014'], ['I want to enrol my second kid too, is it cheaper', 'F015'],
+  ['do you shut down for christmas holidays', 'F016'], ['my son has a test on thursday, can we push his mentor meeting', 'F017'],
+  ['who can see my child’s information', 'F019'], ['is the helpline available in the evening', 'F022'],
+  ['does my son get some proof of completion', 'F023'], ['can you help me apply to colleges', 'F024']
+])('everyday wording %s finds %s first', async (query, id) => {
+  expect(faqIds(await search(query, 'P001'))[0]).toBe(id)
+})
+
+test.each([
+  ['what’s the turnaround time for escalated issues', 'F021'],
+  ['what’s the max renewal discount I can give without asking', 'F020']
+])('a coach asking %s finds %s', async (query, id) => {
+  expect(faqIds(await search(query, 'C01'))).toEqual([id])
+})
+
+test.each([
+  'how much does the programme cost', 'can I cancel in the middle of the year and stop paying the remaining instalments',
+  'what qualifications do the mentors have', 'is there a free trial session before we sign up',
+  'do you offer scholarships or financial aid', 'can I get a GST invoice for the fees'
+])('no FAQ covers %s, so none is returned', async query => {
+  expect(await search(query, 'P001')).toEqual([])
+})
+
 test.each(['ST003', 'P003'])('internal FAQs stay hidden from %s', async id => {
   expect(await search('retention discount', id)).toEqual([])
   expect(await search('escalation SLA', id)).toEqual([])

@@ -45,19 +45,19 @@ The service listens on `http://localhost:3000` (set `PORT` to change it). `npm r
   - The new slot must be free for both the student and the mentor. Cancelled sessions don't block a slot.
   - `new_datetime` must carry a UTC offset; I don't guess a time zone.
 - **Actions.** The JSON files are never changed. Each successful action is one line in `actions_log.jsonl`, and later calls replay those lines, so a moved session shows its new time in `list_sessions`. Task and feedback IDs are sequential (`T-0001`, `FB-0001`) and restart after `POST /reset`, which empties the log. A refused action writes nothing.
-- **FAQ search** matches the question's words against each FAQ and a short topic list, and returns only the best match. If nothing matches the topic, it returns an empty list rather than the nearest guess.
+- **FAQ search** stems the question's words and matches them against each FAQ and a short list of everyday words for its topic, then returns only the best match. If no topic word matches, or the question is about a subject no FAQ covers (cost, cancelling, trials, scholarships), it returns an empty list rather than the nearest guess.
 - **Coaches don't see internal notes either.** The `list_sessions` shape in `sample_calls.json` has no note field, and S010 shows the notes can carry injected text.
 
 ## Tests
 
-`tests/` holds 126 tests that call the service over HTTP in memory, each with its own empty action log:
+`tests/` holds 157 tests that call the service over HTTP in memory, each with its own empty action log:
 
 | File | What it covers |
 |---|---|
 | `privacy` | Every caller's exact roster; fake roles; arguments that try to widen access; `not_found` vs `forbidden` |
 | `reads` | Roadmap conflict; date formats and ranges; `st003` |
 | `sessions` | S006, S007, S009, S057; notes never leak |
-| `faqs` | Newest answers only; internal FAQs hidden; no invented answers |
+| `faqs` | Newest answers only; everyday wording; internal FAQs hidden; no invented answers |
 | `actions` | Escalation, feedback and reset |
 | `reschedule` | Every scheduling rule at its boundary, the monthly limit, and two requests racing for one slot |
 | `samples` | Every call in `sample_calls.json` matches exactly |
