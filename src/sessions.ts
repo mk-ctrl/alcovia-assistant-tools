@@ -26,8 +26,10 @@ function schedule(events: readonly Event[]) {
 
 // internal_note never leaves the service: it holds private observations (S012)
 // and an injected instruction aimed at the assistant (S010).
+// S007 and S008 are stored in UTC; every start is returned in IST so one list never mixes zones.
 function present(s: Session) {
-  const { session_id, student_id, type, mentor_name, start, duration_min, status } = s
+  const { session_id, student_id, type, mentor_name, duration_min, status } = s
+  const start = DateTime.fromISO(s.start, { zone }).toISO({ suppressMilliseconds: true })
   return { session_id, student_id, type, mentor_name, start, duration_min, status,
     summary: s.summary_for_family?.trim() || null }
 }

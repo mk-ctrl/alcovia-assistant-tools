@@ -9,7 +9,14 @@ async function sessions(caller: string, student_id: string, status?: string) {
 }
 
 test('S007 at 06:00 UTC is 11:30 IST, so it is still upcoming at 10:00 IST', async () => {
-  expect((await sessions('ST007', 'ST007', 'upcoming'))[0].session_id).toBe('S007')
+  expect((await sessions('ST007', 'ST007', 'upcoming'))[0]).toMatchObject({ session_id: 'S007', start: '2026-12-21T11:30:00+05:30' })
+})
+
+test('every start time comes back in IST, including the UTC records S007 and S008', async () => {
+  for (const id of ['ST007', 'ST010', 'ST001', 'ST015']) {
+    for (const s of await sessions(id, id)) expect(s.start, s.session_id).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+05:30$/)
+  }
+  expect((await sessions('ST010', 'ST010', 'past')).find(s => s.session_id === 'S008')?.start).toBe('2026-12-20T18:00:00+05:30')
 })
 
 test('S006 still says scheduled but is in the past, so it is not upcoming', async () => {
