@@ -7,6 +7,18 @@ export function createApp(store: Store) {
   const app = express()
   app.disable('x-powered-by')
   app.use(express.json({ limit: '16kb' }))
+  // Someone opening the bare URL learns where to go next.
+  app.get('/', (_req, res) => res.json({
+    service: 'Alcovia assistant tools',
+    tools: catalog.map(tool => tool.name),
+    schemas: 'GET /tools',
+    call: 'POST /tools/<tool_name>',
+    reset: 'POST /reset',
+    example: {
+      path: 'POST /tools/list_sessions',
+      body: { caller_id: 'P003', role: 'parent', args: { student_id: 'ST003', status: 'upcoming' } }
+    }
+  }))
   app.get('/tools', (_req, res) => res.json(catalog))
   app.post('/tools/:name', (req, res) => {
     res.json({ ok: true, data: store.run(prepare(req.params.name, req.body)) })

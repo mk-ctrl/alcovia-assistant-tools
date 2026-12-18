@@ -50,7 +50,7 @@ The service listens on `http://localhost:3000` (set `PORT` to change it). `npm r
 
 ## Tests
 
-`tests/` holds 157 tests that call the service over HTTP in memory, each with its own empty action log:
+`tests/` holds 158 tests that call the service over HTTP in memory, each with its own empty action log:
 
 | File | What it covers |
 |---|---|

@@ -27,3 +27,12 @@ test('only tools that take an ID explain not_found for an ID', async () => {
     expect(tool.description, tool.name).toContain('On forbidden')
   }
 })
+
+test('the bare URL lists the tools and an example call that works', async () => {
+  const { body } = await t.api.get('/').expect(200)
+  expect(body.tools).toHaveLength(8)
+  const [, path] = body.example.path.split(' ')
+  const call = await t.api.post(path).send(body.example.body).expect(200)
+  expect(call.body.ok).toBe(true)
+  expect(call.body.data.sessions.length).toBeGreaterThan(0)
+})
